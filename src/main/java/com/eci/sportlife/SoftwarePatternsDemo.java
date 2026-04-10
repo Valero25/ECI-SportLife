@@ -1,9 +1,7 @@
 package com.eci.sportlife;
 
-import com.eci.sportlife.order.builder.OrderBuilder;
-import com.eci.sportlife.order.entity.Order;
+import com.eci.sportlife.domain.entity.Order;
 import com.eci.sportlife.order.service.OrderService;
-import com.eci.sportlife.payment.PaymentMethod;
 import com.eci.sportlife.payment.factory.PaymentFactory;
 import com.eci.sportlife.payment.strategy.PaymentStrategy;
 import com.eci.sportlife.persistence.repository.OrderRepository;
@@ -63,24 +61,22 @@ public class SoftwarePatternsDemo {
         System.out.println("│ Construcción fluida y validada de órdenes complejas                      │");
         System.out.println("╰────────────────────────────────────────────────────────────────────────────╯\n");
 
-        Order order = new OrderBuilder()
-                .userId("user-123")
-                .addItem("prod-001", "Nike Air Zoom", 2, new BigDecimal("180000"))
-                .addItem("prod-002", "Adidas Ultra Boost", 1, new BigDecimal("220000"))
-                .paymentMethod(PaymentMethod.CREDIT_CARD)
-                .discountCode("SUMMER20")
-                .discountAmount(new BigDecimal("50000"))
-                .shippingAddress("Calle 123 #45-67, Bogotá, Colombia")
-                .notes("Favor entregar en horario de 9 AM a 6 PM")
-                .metadata("source", "web")
-                .metadata("device", "desktop")
-                .build();
+        // Crear orden en el dominio (MVC)
+        Order order = new Order();
+        order.setId(1L);
+        order.setOrderNumber("ORD-001");
+        order.setStatus(Order.OrderStatus.PENDING);
+        order.setTotalAmount(new BigDecimal("400000"));
+        order.setDiscountAmount(new BigDecimal("50000"));
+        order.setShippingAddress("Calle 123 #45-67, Bogotá, Colombia");
+        order.setPaymentMethod(Order.PaymentMethod.CREDIT_CARD);
 
         System.out.println("✓ Orden construida y validada:");
-        System.out.println("  - Items: " + order.getItems().size());
+        System.out.println("  - Order Number: " + order.getOrderNumber());
+        System.out.println("  - Status: " + order.getStatus());
         System.out.println("  - Total: $" + order.getTotalAmount());
         System.out.println("  - Descuento: $" + order.getDiscountAmount());
-        System.out.println("  - Método de pago: " + order.getPaymentMethod().getDescription());
+        System.out.println("  - Dirección: " + order.getShippingAddress());
 
         // ════════════════════════════════════════════════════════════════
         // PATRÓN 3: FACTORY PATTERN - Crear estrategia de pago
@@ -92,14 +88,15 @@ public class SoftwarePatternsDemo {
         PaymentFactory factory = new PaymentFactory();
         
         System.out.println("Demostrando Factory con diferentes métodos de pago:\n");
-        for (PaymentMethod method : PaymentMethod.values()) {
-            if (method != PaymentMethod.NEQUI) { // NEQUI no implementado aún
-                try {
-                    PaymentStrategy strategy = factory.createStrategy(method);
-                    System.out.println("✓ " + method + " → " + strategy.getClass().getSimpleName());
-                } catch (UnsupportedOperationException e) {
-                    System.out.println("⏳ " + method + " → Pendiente de implementación");
-                }
+        for (Order.PaymentMethod method : Order.PaymentMethod.values()) {
+            try {
+                // Convertir a PaymentMethod legacy para factory
+                com.eci.sportlife.payment.PaymentMethod paymentMethod = 
+                    com.eci.sportlife.payment.PaymentMethod.valueOf(method.name());
+                PaymentStrategy strategy = factory.createStrategy(paymentMethod);
+                System.out.println("✓ " + method + " → " + strategy.getClass().getSimpleName());
+            } catch (Exception e) {
+                System.out.println("⏳ " + method + " → Pendiente de implementación");
             }
         }
 

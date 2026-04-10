@@ -14,7 +14,7 @@ import java.util.UUID;
  */
 public class PayPalStrategy implements PaymentStrategy {
     
-    private static final String PAYPAL_REDIRECT_BASE = "https://www.sandbox.paypal.com/checkoutnow";
+    // private static final String PAYPAL_REDIRECT_BASE = "https://www.sandbox.paypal.com/checkoutnow";
     
     @Override
     public PaymentResponse process(PaymentRequest request) {

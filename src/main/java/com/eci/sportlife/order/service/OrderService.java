@@ -1,8 +1,6 @@
 package com.eci.sportlife.order.service;
 
-import com.eci.sportlife.order.builder.OrderBuilder;
-import com.eci.sportlife.order.entity.Order;
-import com.eci.sportlife.payment.PaymentMethod;
+import com.eci.sportlife.domain.entity.Order;
 import com.eci.sportlife.payment.PaymentRequest;
 import com.eci.sportlife.payment.PaymentResponse;
 import com.eci.sportlife.payment.factory.PaymentFactory;
@@ -74,21 +72,26 @@ public class OrderService {
             throw new IllegalArgumentException("Order no puede ser nula");
         }
 
-        System.out.println("✓ Orden validada: " + order);
+        System.out.println("✓ Orden validada: " + order.getOrderNumber());
 
         // 2. FACTORY PATTERN: Obtener la estrategia de pago
         System.out.println("\n[1] Obteniendo estrategia de pago...");
-        PaymentStrategy paymentStrategy = paymentFactory.createStrategy(order.getPaymentMethod());
-        System.out.println("✓ Estrategia obtenida: " + order.getPaymentMethod().getDescription());
+        // Convertir PaymentMethod del dominio a PaymentMethod legacy para factory
+        com.eci.sportlife.payment.PaymentMethod legacyPaymentMethod = 
+            com.eci.sportlife.payment.PaymentMethod.valueOf(order.getPaymentMethod().name());
+        
+        PaymentStrategy paymentStrategy = paymentFactory.createStrategy(legacyPaymentMethod);
+        System.out.println("✓ Estrategia obtenida: " + order.getPaymentMethod().name());
 
         // 3. Crear solicitud de pago
+        BigDecimal totalAmount = order.getTotalAmount() != null ? order.getTotalAmount() : BigDecimal.ZERO;
         PaymentRequest paymentRequest = new PaymentRequest.Builder()
-                .orderId(order.getId())
-                .amount(order.getTotalAmount().multiply(BigDecimal.valueOf(100)).longValue())
+                .orderId(String.valueOf(order.getId()))
+                .amount(totalAmount.multiply(BigDecimal.valueOf(100)).longValue())
                 .currency("COP")
                 .payerEmail("customer@example.com")
                 .payerName("Cliente")
-                .reference("ORD-" + order.getId())
+                .reference("ORD-" + order.getOrderNumber())
                 .description("Compra en SportLife")
                 .build();
 
@@ -98,23 +101,21 @@ public class OrderService {
         System.out.println("✓ Respuesta de pago: " + paymentResponse.getStatus());
 
         // 5. Actualizar estado de la orden
-        order.setPaymentResponse(paymentResponse);
-        
         if (paymentResponse.isApproved()) {
-            order.updateStatus(Order.OrderStatus.APPROVED);
+            order.setStatus(Order.OrderStatus.SHIPPED);
             System.out.println("✓ Orden APROBADA");
         } else if (paymentResponse.isDeclined()) {
-            order.updateStatus(Order.OrderStatus.PAYMENT_FAILED);
+            order.setStatus(Order.OrderStatus.CANCELLED);
             System.out.println("✗ Orden RECHAZADA");
         } else if (paymentResponse.isPending()) {
-            order.updateStatus(Order.OrderStatus.PAYMENT_PROCESSING);
+            order.setStatus(Order.OrderStatus.PROCESSING);
             System.out.println("⏳ Orden PENDIENTE");
         }
 
         // 6. REPOSITORY PATTERN: Guardar en BD
         System.out.println("\n[3] Guardando orden en BD...");
         // En producción, convertir Order a OrderEntity
-        orderRepository.save(order.getId());
+        orderRepository.save(String.valueOf(order.getId()));
         System.out.println("✓ Orden guardada: " + order.getId());
 
         // 7. Actualizar estado: notificar observers (OBSERVER PATTERN)
@@ -151,5 +152,10 @@ public class OrderService {
     public List<Order> getOrdersByStatus(String status) {
         // En producción: return orderRepository.findByStatus(status);
         return List.of();
+    }
+
+    public void processOrder(com.eci.sportlife.order.entity.Order order) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'processOrder'");
     }
 }
