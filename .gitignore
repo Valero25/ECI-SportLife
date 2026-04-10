@@ -1,0 +1,17 @@
+# AI Extensions - Keep local, never commit
+.gemini
+.geminiignore
+.claude
+.claudeignore
+.copilot-instructions
+copilot-instructions.md
+
+# VSCode User Settings (contains AI extension configs)
+.vscode/extensions/
+.vscode/settings.json
+.vscode/.DS_Store
+
+# IDE/Editor configs with AI settings
+.idea/
+*.swp
+*.swo
